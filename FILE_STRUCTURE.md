@@ -360,7 +360,7 @@ End-to-End Functional: ✅ Yes
 1. Push to GitHub
 2. Go to vercel.com
 3. Import this repository
-4. Set NEXT_PUBLIC_GROQ_API_KEY environment variable
+4. Set GROQ_API_KEY environment variable
 5. Deploy! (automatic on future pushes)
 ```
 
@@ -386,7 +386,7 @@ pnpm start               # Starts server on port 3000
 
 ### Required
 
-- `NEXT_PUBLIC_GROQ_API_KEY` - Your Groq API key (get free at groq.com)
+- `GROQ_API_KEY` - Your Groq API key (get free at groq.com)
 
 ### Optional
 

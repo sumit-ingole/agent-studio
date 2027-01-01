@@ -47,8 +47,8 @@ class SignupRequest(BaseModel):
     @field_validator("password")
     @classmethod
     def validate_password(cls, password: str) -> str:
-        if not re.fullmatch(r"(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}", password):
-            raise ValueError("Password must be at least 8 characters and contain letters and numbers only")
+        if not re.fullmatch(r"(?=.*[A-Za-z])(?=.*\d).{8,}", password):
+            raise ValueError("Password must be at least 8 characters and include a letter and a number")
         return password
 
     @field_validator("mobile")
@@ -76,6 +76,6 @@ class SigninRequest(BaseModel):
     @field_validator("password")
     @classmethod
     def validate_password(cls, password: str) -> str:
-        if not re.fullmatch(r"(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}", password):
-            raise ValueError("Password must be at least 8 characters and contain letters and numbers only")
+        if not re.fullmatch(r"(?=.*[A-Za-z])(?=.*\d).{8,}", password):
+            raise ValueError("Password must be at least 8 characters and include a letter and a number")
         return password

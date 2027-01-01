@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { createRoot, Root } from 'react-dom/client';
 
 interface DynamicPreviewProps {
   files: Record<string, string>;
@@ -32,7 +31,6 @@ const getMockProps = (features: string[], previewData?: Record<string, unknown>)
     props.options = ['Option A', 'Option B', 'Option C'];
   }
   if (features.includes('button')) {
-    props.onClick = () => window.alert('Action triggered');
     props.children = 'Action';
   }
   return props;
@@ -59,6 +57,110 @@ const getScripts = (files: Record<string, string>, htmlFile: string) =>
     .map(([, content]) => content)
     .join('\n');
 
+// Generated code is untrusted. Without allow-same-origin the frame gets an opaque origin, so it
+// cannot read this page or call the API with the user's session cookies.
+const PREVIEW_SANDBOX = 'allow-scripts allow-forms allow-modals';
+const PREVIEW_MESSAGE = 'adio-preview';
+
+// Versions are pinned and checked with SRI. Update the version and the hash together.
+const REACT_PREVIEW_SCRIPTS = [
+  {
+    src: 'https://unpkg.com/react@18.3.1/umd/react.production.min.js',
+    integrity: 'sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z',
+  },
+  {
+    src: 'https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js',
+    integrity: 'sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1',
+  },
+  {
+    src: 'https://unpkg.com/@babel/standalone@8.1.9/babel.min.js',
+    integrity: 'sha384-5zTwgcsw1Dxbsbh3fMxXlVdHDNnuN1M0tr+UPPKrNbjRvcPfmphW6lq1H1De71uk',
+  },
+];
+
+const toInlineJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
+
+const buildHtmlDocument = (
+  files: Record<string, string>,
+  previewFile: string,
+  previewProps: Record<string, unknown>
+) =>
+  `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${getStyles(files)}</style></head><body>${files[previewFile]}<script>window.previewData=${toInlineJson(previewProps)};</script><script>${getScripts(files, previewFile)}</script></body></html>`;
+
+// Runs inside the sandboxed frame, so it is a string and uses nothing from this module.
+const reactPreviewRuntime = `
+(function () {
+  var input = window.__PREVIEW__;
+  var settled = false;
+  function report(error) {
+    if (settled) return;
+    settled = true;
+    parent.postMessage({ type: input.messageType, error: error }, '*');
+  }
+  window.addEventListener('error', function (event) {
+    report(event.message || 'The generated component could not be rendered.');
+  });
+  if (!window.React || !window.ReactDOM || !window.Babel) {
+    report('The preview compiler could not be loaded.');
+    return;
+  }
+  function isRenderable(value) {
+    return (
+      typeof value === 'function' ||
+      (value && typeof value === 'object' && '$$typeof' in value &&
+        ('type' in value || '_payload' in value))
+    );
+  }
+  try {
+    var code = Babel.transform(input.source, {
+      presets: [
+        ['typescript', { ignoreExtensions: true }],
+        ['react', { runtime: 'classic' }],
+      ],
+      plugins: ['syntax-jsx', 'transform-modules-commonjs'],
+      sourceType: 'module',
+    }).code;
+    var module = { exports: {} };
+    var hooks = 'useState,useEffect,useMemo,useCallback,useRef,memo,Fragment';
+    var run = new Function('React', 'exports', 'module',
+      'const {' + hooks + '} = React;' + code + '\\nreturn module.exports;');
+    var exported = run(React, module.exports, module);
+    var named = Object.keys(exported).filter(function (name) {
+      return name !== '__esModule' && typeof exported[name] === 'function';
+    })[0];
+    var Component = [exported.default, exported[input.componentName], exported[named]].find(isRenderable);
+    if (!Component) throw new Error('The entry file did not export a React component.');
+    var props = input.props;
+    if (input.mockClick) {
+      props.onClick = function () { window.alert('Action triggered'); };
+    }
+    var Ready = function () {
+      React.useEffect(function () { report(null); }, []);
+      return React.createElement(Component, props);
+    };
+    ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(Ready));
+  } catch (error) {
+    report(error instanceof Error ? error.message : 'The generated component could not be compiled.');
+  }
+})();
+`;
+
+const buildReactDocument = (input: {
+  source: string;
+  styles: string;
+  componentName: string;
+  props: Record<string, unknown>;
+  mockClick: boolean;
+}) => {
+  const { styles, ...runtimeInput } = input;
+  const scripts = REACT_PREVIEW_SCRIPTS.map(
+    ({ src, integrity }) =>
+      `<script src="${src}" integrity="${integrity}" crossorigin="anonymous"></script>`
+  ).join('');
+  const data = toInlineJson({ ...runtimeInput, messageType: PREVIEW_MESSAGE });
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles}</style></head><body><div id="root"></div>${scripts}<script>window.__PREVIEW__=${data};</script><script>${reactPreviewRuntime}</script></body></html>`;
+};
+
 export const DynamicPreview: React.FC<DynamicPreviewProps> = ({
   files,
   framework,
@@ -67,96 +169,62 @@ export const DynamicPreview: React.FC<DynamicPreviewProps> = ({
   previewData,
   onInvalid,
 }) => {
-  const rootRef = useRef<Root | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
   const previewFile = useMemo(() => selectPreviewFile(files, framework), [files, framework]);
   const previewProps = useMemo(() => getMockProps(features, previewData), [features, previewData]);
 
   useEffect(() => {
-    if (!containerRef.current) return;
-    rootRef.current?.unmount();
-    rootRef.current = null;
-    containerRef.current.replaceChildren();
+    const container = containerRef.current;
+    if (!container) return;
     setRenderError(null);
 
+    const fail = (message: string) => {
+      setRenderError(message);
+      onInvalid?.(message);
+    };
+
     if (!previewFile) {
-      const message = 'No entry file was generated for this preview.';
-      setRenderError(message);
-      onInvalid?.(message);
+      fail('No entry file was generated for this preview.');
       return;
     }
 
-    if (framework === 'html') {
-      const frame = document.createElement('iframe');
-      frame.title = 'Generated HTML component preview';
-      frame.className = 'h-[420px] w-full border-0 bg-white';
-      const data = JSON.stringify(previewProps).replace(/</g, '\\u003c');
-      frame.srcdoc = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${getStyles(files)}</style></head><body>${files[previewFile]}<script>window.previewData=${data};</script><script>${getScripts(files, previewFile)}</script></body></html>`;
-      frame.onerror = () => {
-        const message = 'The generated HTML preview could not be loaded.';
-        setRenderError(message);
-        onInvalid?.(message);
-      };
-      containerRef.current.appendChild(frame);
-      return;
-    }
+    const frame = document.createElement('iframe');
+    frame.title = `Generated ${framework === 'html' ? 'HTML' : 'React'} component preview`;
+    frame.className = 'h-[420px] w-full border-0 bg-white';
+    frame.setAttribute('sandbox', PREVIEW_SANDBOX);
+    frame.srcdoc =
+      framework === 'html'
+        ? buildHtmlDocument(files, previewFile, previewProps)
+        : buildReactDocument({
+            source: stripImports(files[previewFile]),
+            styles: getStyles(files),
+            componentName,
+            props: previewProps,
+            mockClick: !previewData && features.includes('button'),
+          });
 
-    const Babel = (
-      window as typeof window & {
-        Babel?: { transform: (source: string, options: object) => { code: string } };
-      }
-    ).Babel;
-    if (!Babel) {
-      const message = 'The preview compiler is not loaded yet.';
-      setRenderError(message);
-      onInvalid?.(message);
-      return;
-    }
-
-    try {
-      const transformed = Babel.transform(stripImports(files[previewFile]), {
-        presets: [
-          ['typescript', { ignoreExtensions: true }],
-          ['react', { runtime: 'classic' }],
-        ],
-        plugins: ['syntax-jsx', 'transform-modules-commonjs'],
-        sourceType: 'module',
-      }).code;
-      const module = { exports: {} as Record<string, unknown> };
-      const hooks = 'useState,useEffect,useMemo,useCallback,useRef,memo,Fragment';
-      const fn = new Function(
-        'React',
-        'exports',
-        'module',
-        `const {${hooks}} = React;${transformed}\nreturn module.exports;`
-      );
-      const exports = fn(React, module.exports, module) as Record<string, unknown>;
-      const Component = resolveComponentExport(exports, componentName);
-      if (!Component) {
-        throw new Error('The entry file did not export a React component.');
-      }
-
-      const styleTag = document.createElement('style');
-      styleTag.textContent = getStyles(files);
-      containerRef.current.appendChild(styleTag);
-      const mount = document.createElement('div');
-      mount.className = 'min-h-[380px]';
-      containerRef.current.appendChild(mount);
-      rootRef.current = createRoot(mount);
-      rootRef.current.render(React.createElement(Component as React.ElementType, previewProps));
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'The generated component could not be compiled.';
-      setRenderError(message);
-      onInvalid?.(message);
-    }
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== frame.contentWindow || event.data?.type !== PREVIEW_MESSAGE) return;
+      if (typeof event.data.error === 'string') fail(event.data.error);
+    };
+    window.addEventListener('message', onMessage);
+    container.appendChild(frame);
 
     return () => {
-      rootRef.current?.unmount();
-      rootRef.current = null;
+      window.removeEventListener('message', onMessage);
+      frame.remove();
     };
-  }, [componentName, files, framework, onInvalid, previewFile, previewProps]);
+  }, [
+    componentName,
+    features,
+    files,
+    framework,
+    onInvalid,
+    previewData,
+    previewFile,
+    previewProps,
+  ]);
 
   return (
     <div className="preview-shell">
@@ -168,21 +236,3 @@ export const DynamicPreview: React.FC<DynamicPreviewProps> = ({
 };
 
 export default DynamicPreview;
-
-function resolveComponentExport(
-  exports: Record<string, unknown>,
-  componentName: string
-): React.ElementType | null {
-  const preferred = [exports.default, exports[componentName]];
-  const namedExport = Object.entries(exports).find(
-    ([name, value]) => name !== '__esModule' && typeof value === 'function'
-  )?.[1];
-  const isRenderableExport = (value: unknown) =>
-    typeof value === 'function' ||
-    (value &&
-      typeof value === 'object' &&
-      '$$typeof' in value &&
-      ('type' in value || '_payload' in value));
-  const candidate = preferred.find(isRenderableExport) ?? namedExport;
-  return isRenderableExport(candidate) ? (candidate as React.ElementType) : null;
-}

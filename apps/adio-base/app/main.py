@@ -1,3 +1,4 @@
+import hmac
 import logging
 import os
 import sys
@@ -35,7 +36,9 @@ def require_proxy_secret(
             level=logging.ERROR,
         )
         raise HTTPException(status_code=503, detail="Backend configuration is incomplete") from exc
-    if not x_backend_proxy_secret or x_backend_proxy_secret != configured_secret:
+    if not x_backend_proxy_secret or not hmac.compare_digest(
+        x_backend_proxy_secret.encode(), configured_secret.encode()
+    ):
         _runtime_log(
             "Proxy secret rejected: header_present=%s header_len=%s configured_len=%s"
             % (
