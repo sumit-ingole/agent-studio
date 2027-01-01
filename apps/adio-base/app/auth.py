@@ -46,10 +46,13 @@ async def supabase_auth(path: str, payload: dict[str, Any], settings: Settings) 
 
 async def signup(data: SignupRequest, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     result = await supabase_auth("signup", {"email": data.email, "password": data.password, "data": {"full_name": data.full_name, "mobile": data.mobile}}, settings)
+    # Supabase returns a session with a nested user when email confirmation is off,
+    # and the user object itself when confirmation is on.
+    has_session = bool(result.get("access_token"))
     return {
-        "user": result.get("user"),
-        "session": result.get("session"),
-        "requires_email_confirmation": result.get("session") is None,
+        "user": result.get("user") if has_session else result,
+        "session": result if has_session else None,
+        "requires_email_confirmation": not has_session,
     }
 
 

@@ -21,7 +21,9 @@ async def signup_route(
     result = await signup(data, settings)
     user = result.get("user") or {}
     user_id = user.get("id")
-    if user_id:
+    # For an email that is already registered, Supabase returns a made-up user with no identities.
+    # That id is not in auth.users, so saving a profile for it would fail.
+    if user_id and user.get("identities") != []:
         await session.execute(
             text("""
                 insert into app_users (id, full_name, mobile)
