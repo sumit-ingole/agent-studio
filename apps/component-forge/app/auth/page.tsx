@@ -90,7 +90,7 @@ export default function AuthPage() {
         setMessageType('success');
         setMessage(
           payload.requires_email_confirmation
-            ? 'Account created, but email confirmation is still enabled in Supabase. Disable Confirm email in Supabase Auth settings, then sign in.'
+            ? 'Check your email for a confirmation link, then sign in. If you already have an account, sign in with your password.'
             : 'Account created successfully. Sign in to open your workspace.'
         );
         setMode('signin');
@@ -194,14 +194,6 @@ export default function AuthPage() {
             {loading ? 'Working...' : mode === 'signin' ? 'Sign in' : 'Sign up'}
           </button>
         </form>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <a href="/api/auth/oauth/google" className="btn-secondary justify-center">
-            Continue with Google
-          </a>
-          <a href="/api/auth/oauth/github" className="btn-secondary justify-center">
-            Continue with GitHub
-          </a>
-        </div>
         <button
           type="button"
           onClick={switchMode}
