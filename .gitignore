@@ -20,6 +20,10 @@ build
 # TypeScript incremental compiler cache
 *.tsbuildinfo
 
+# Python bytecode
+__pycache__/
+*.pyc
+
 # Production
 .env.local
 .env.*.local

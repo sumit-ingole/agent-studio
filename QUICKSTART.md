@@ -59,7 +59,7 @@ notepad .env.local
 Update the file to look like:
 
 ```env
-NEXT_PUBLIC_GROQ_API_KEY=your_groq_api_key_here
+GROQ_API_KEY=your_groq_api_key_here
 NEXT_PUBLIC_ENVIRONMENT=development
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
@@ -177,7 +177,7 @@ pnpm start
 
 ```bash
 cat .env.local    # Show file contents
-# Should show: NEXT_PUBLIC_GROQ_API_KEY=your_key_here
+# Should show: GROQ_API_KEY=your_key_here
 ```
 
 ### ❌ "Port 3000 already in use"

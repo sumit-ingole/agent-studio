@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { ReactQueryProvider } from './providers';
-import Script from 'next/script';
 import AppNavigation from './components/AppNavigation';
 
 export const metadata: Metadata = {
@@ -44,10 +43,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </div>
             </div>
           </header>
-          <Script
-            src="https://unpkg.com/@babel/standalone/babel.min.js"
-            strategy="beforeInteractive"
-          />
 
           {/* Main Content */}
           <main className="flex-1">

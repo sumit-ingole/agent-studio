@@ -260,7 +260,7 @@ export async function GET() {
 import { Groq } from 'groq-sdk';
 
 const groq = new Groq({
-  apiKey: process.env.NEXT_PUBLIC_GROQ_API_KEY,
+  apiKey: process.env.GROQ_API_KEY,
 });
 
 const message = await groq.messages.create({
@@ -277,7 +277,7 @@ const message = await groq.messages.create({
 Create `.env.local`:
 
 ```env
-NEXT_PUBLIC_GROQ_API_KEY=your_api_key_here
+GROQ_API_KEY=your_api_key_here
 NEXT_PUBLIC_ENVIRONMENT=development
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
@@ -287,7 +287,7 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 Set in Vercel dashboard under Project Settings → Environment Variables:
 
 ```
-NEXT_PUBLIC_GROQ_API_KEY=your_production_key
+GROQ_API_KEY=your_production_key
 NEXT_PUBLIC_ENVIRONMENT=production
 NEXT_PUBLIC_APP_URL=https://your-domain.vercel.app
 ```

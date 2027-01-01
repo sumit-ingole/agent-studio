@@ -65,7 +65,7 @@ cp .env.example .env.local
 Edit `.env.local`:
 
 ```env
-NEXT_PUBLIC_GROQ_API_KEY=your_groq_api_key_here
+GROQ_API_KEY=your_groq_api_key_here
 ```
 
 ### 4. Build & Run
@@ -242,7 +242,7 @@ git push -u origin main
 
 # 2. Go to vercel.com
 # 3. Import your GitHub repository
-# 4. Set environment variable: NEXT_PUBLIC_GROQ_API_KEY
+# 4. Set environment variable: GROQ_API_KEY
 # 5. Deploy! (auto-deploys on future pushes)
 
 # Your app is now live at: https://adio.vercel.app

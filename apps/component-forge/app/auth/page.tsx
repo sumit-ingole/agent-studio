@@ -14,7 +14,7 @@ const countryCodes = [
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const mobilePattern = /^\d{7,15}$/;
-const passwordPattern = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
+const passwordPattern = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 
 export default function AuthPage() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
@@ -50,7 +50,7 @@ export default function AuthPage() {
     }
     if (!passwordPattern.test(password)) {
       setMessageType('error');
-      setMessage('Password must be at least 8 characters and include letters and numbers only.');
+      setMessage('Password must be at least 8 characters and include a letter and a number.');
       return;
     }
     if (mode === 'signup' && !fullName.trim()) {
@@ -175,7 +175,7 @@ export default function AuthPage() {
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="Password (8+ letters and numbers)"
+            placeholder="Password (8+ characters, a letter and a number)"
             className={inputClass}
             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
           />

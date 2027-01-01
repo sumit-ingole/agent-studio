@@ -350,7 +350,7 @@ import { CodeEditor } from '@agent-studio/shared-ui';
 # Vercel auto-detects monorepo + Next.js
 
 # Set environment variables in Vercel dashboard:
-# NEXT_PUBLIC_GROQ_API_KEY=your_key
+# GROQ_API_KEY=your_key
 ```
 
 ### Docker
@@ -361,7 +361,7 @@ pnpm docker:build
 
 # Run container
 docker run -p 3000:3000 \
-  -e NEXT_PUBLIC_GROQ_API_KEY=your_key \
+  -e GROQ_API_KEY=your_key \
   agent-studio:latest
 ```
 

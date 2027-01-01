@@ -7,7 +7,7 @@ from .config import get_settings
 session_factory = None
 
 
-async def get_session() -> AsyncIterator[AsyncSession]:
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
     global session_factory
     if session_factory is None:
         database_url = get_settings().database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
@@ -19,5 +19,9 @@ async def get_session() -> AsyncIterator[AsyncSession]:
             max_overflow=5,
         )
         session_factory = async_sessionmaker(engine, expire_on_commit=False)
-    async with session_factory() as session:
+    return session_factory
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    async with get_session_factory()() as session:
         yield session
